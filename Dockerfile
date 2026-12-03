@@ -1,4 +1,4 @@
-FROM quay.io/bfren/alpine-s6:alpine3.24-7.0.3
+FROM quay.io/bfren/alpine-s6:alpine3.24-7.0.4
 
 LABEL org.opencontainers.image.source="https://github.com/bfren/docker-ftps"
 
