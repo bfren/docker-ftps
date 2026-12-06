@@ -5,6 +5,14 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [6.0.6] - 2026-12-06
+
+### Changed
+
+- Base image updated to `bfren/alpine-s6` [7.1.0](https://github.com/bfren/docker-alpine-s6/blob/v7.1.0/CHANGELOG.md),
+  which moves from Alpine 3.24 to 3.25, `bfren/alpine` 4.1.0 and BusyBox 1.38.0. vsftpd stays on
+  3.0.5.
+
 ## [6.0.5] - 2026-12-03
 
 ### Changed
@@ -71,6 +79,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Images are built and published by the shared `bfren/docker` build workflow (`build.yml`), replacing the separate
   `dev.yml` and `publish.yml` workflows.
 
+[6.0.6]: https://github.com/bfren/docker-ftps/compare/v6.0.5...v6.0.6
 [6.0.5]: https://github.com/bfren/docker-ftps/compare/v6.0.4...v6.0.5
 [6.0.4]: https://github.com/bfren/docker-ftps/compare/v6.0.3...v6.0.4
 [6.0.3]: https://github.com/bfren/docker-ftps/compare/v6.0.2...v6.0.3
