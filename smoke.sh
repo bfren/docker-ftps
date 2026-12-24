@@ -30,9 +30,9 @@ fail() {
 # run a command inside the container
 in_container() { docker exec ${NAME} sh -c "$1" 2>&1; }
 
-# log in as the FTP user, with encryption required, and run lftp commands
+# log in as the FTP user, with encryption required, and run lftp commands - the FTP conversation is only shown on failure
 ftps() {
-    in_container "lftp -c 'set cmd:fail-exit yes; set ftp:ssl-force yes; set ftp:ssl-protect-data yes; \
+    in_container "lftp -c 'debug 9; set cmd:fail-exit yes; set ftp:ssl-force yes; set ftp:ssl-protect-data yes; \
         open -u smoke,smoke-pass 127.0.0.1; $1'"
 }
 
@@ -45,9 +45,10 @@ tls() {
 
 echo "Smoke testing ${IMAGE}."
 
-# 1. login - a smaller key than the default makes the first start quicker
+# 1. login - a smaller key than the default makes the first start quicker, and the debug log is shown on failure
 docker run -d --name ${NAME} -e BF_FTPS_EXTERNAL_IP=127.0.0.1 -e BF_FTPS_VSFTPD_USER=smoke \
-    -e BF_FTPS_VSFTPD_PASS=smoke-pass -e BF_FTPS_SSL_BITS=2048 ${IMAGE} > /dev/null
+    -e BF_FTPS_VSFTPD_PASS=smoke-pass -e BF_FTPS_SSL_BITS=2048 -e BF_FTPS_VSFTPD_ENABLE_DEBUG_LOG=1 \
+    ${IMAGE} > /dev/null
 T=60
 until OUTPUT=$(ftps "ls") ; do
     [ ${T} -gt 0 ] || fail "could not log in: ${OUTPUT}"
