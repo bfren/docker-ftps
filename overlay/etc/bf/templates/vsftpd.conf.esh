@@ -138,6 +138,12 @@ force_local_logins_ssl=YES
 ssl_sslv2=NO
 ssl_sslv3=NO
 
+# Some clients (e.g. lftp 4.9.3) don't close TLS 1.3 data connections properly, so uploads are cut short with '426
+# Failure reading network stream'. vsftpd 3.0.4 renamed this option from ssl_tlsv1_3, which older guides use.
+<% if ! bf-env-check FTPS_VSFTPD_ENABLE_TLS13 ; then -%>
+ssl_tlsv13=NO
+<% fi %>
+
 # We'll add a few more configuration options before finishing:
 require_ssl_reuse=NO
 ssl_ciphers=HIGH

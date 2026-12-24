@@ -5,6 +5,14 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [6.0.10] - Unreleased
+
+### Added
+
+- `BF_FTPS_VSFTPD_ENABLE_TLS13` - set it to `0` to turn off TLS 1.3, for clients whose uploads are cut short with
+  `426 Failure reading network stream` (e.g. `lftp`). TLS 1.3 stays on by default. The README explains the problem, and
+  what to do in some clients.
+
 ## [6.0.9] - 2026-12-23
 
 ### Changed
@@ -101,6 +109,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Images are built and published by the shared `bfren/docker` build workflow (`build.yml`), replacing the separate
   `dev.yml` and `publish.yml` workflows.
 
+[6.0.10]: https://github.com/bfren/docker-ftps/compare/v6.0.9...v6.0.10
 [6.0.9]: https://github.com/bfren/docker-ftps/compare/v6.0.8...v6.0.9
 [6.0.8]: https://github.com/bfren/docker-ftps/compare/v6.0.7...v6.0.8
 [6.0.7]: https://github.com/bfren/docker-ftps/compare/v6.0.6...v6.0.7
