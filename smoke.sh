@@ -5,7 +5,8 @@
 #   1. the server starts, and accepts a login over TLS
 #   2. a login without encryption is refused
 #   3. TLS 1.2 and 1.3 are accepted, and TLS 1.0 is refused
-#   4. with TLS 1.3 turned off, it is refused, and a file can be uploaded and downloaded without changing
+#   4. with TLS 1.3 turned off, it is refused, and a file can be uploaded and downloaded without changing, over TLS
+#      1.2 with modern ciphers
 #
 # Files are only transferred with TLS 1.3 turned off, because lftp's uploads are cut short with it - see 'Uploads fail or
 # are cut short' in the README.
@@ -19,6 +20,10 @@ set -eu
 
 IMAGE=${1:?Usage: smoke.sh IMAGE_TAG}
 NAME=smoke-ftps-$$
+
+# the only TLS 1.2 ciphers the clients offer, so the test fails if the server does not support modern ones
+CIPHERS=ECDHE+AESGCM:ECDHE+CHACHA20
+CLIENT_CONF=/tmp/smoke-openssl.cnf
 
 cleanup() { docker rm -fv ${NAME} > /dev/null 2>&1 || true ; }
 trap cleanup EXIT
@@ -35,25 +40,25 @@ in_container() { docker exec ${NAME} sh -c "$1" 2>&1; }
 
 # log in as the FTP user, with encryption required, and run lftp commands - the FTP conversation is only shown on failure
 ftps() {
-    in_container "lftp -c 'debug 9; set cmd:fail-exit yes; set ftp:ssl-force yes; set ftp:ssl-protect-data yes; \
+    in_container "OPENSSL_CONF=${CLIENT_CONF} lftp -c 'debug 9; set cmd:fail-exit yes; set ftp:ssl-force yes; set ftp:ssl-protect-data yes; \
         open -u smoke,smoke-pass 127.0.0.1; $1'"
 }
 
-# connect using only one version of TLS, e.g. tls1_2 - security level 0 lets the client offer TLS 1.0, which OpenSSL
-# otherwise refuses to do itself, so the test would pass whatever the server allowed
+# connect using only one version of TLS, e.g. tls1_2, and a list of ciphers (TLS 1.3 has its own, which are all modern)
 tls() {
-    in_container "openssl s_client -connect 127.0.0.1:21 -starttls ftp -$1 -cipher 'DEFAULT:@SECLEVEL=0' < /dev/null" \
+    in_container "openssl s_client -connect 127.0.0.1:21 -starttls ftp -$1 -cipher '$2' < /dev/null" \
         || true
 }
 
 # check that the server accepts or refuses one version of TLS, e.g. accepts tls1_2 TLSv1.2 - when refusing, an alert means
 # the server refused the connection, not the client
 accepts() {
-    OUTPUT=$(tls "$1")
+    OUTPUT=$(tls "$1" ${CIPHERS})
     echo "${OUTPUT}" | grep -q "New, $2, Cipher is" || fail "$2 was not accepted: ${OUTPUT}"
 }
 refuses() {
-    OUTPUT=$(tls "$1")
+    # security level 0 lets the client offer TLS 1.0, which OpenSSL otherwise refuses to do itself
+    OUTPUT=$(tls "$1" DEFAULT:@SECLEVEL=0)
     echo "${OUTPUT}" | grep -q "SSL alert number" || fail "expected the server to refuse $2: ${OUTPUT}"
 }
 
@@ -64,6 +69,8 @@ start() {
     docker run -d --name ${NAME} -e BF_FTPS_EXTERNAL_IP=127.0.0.1 -e BF_FTPS_VSFTPD_USER=smoke \
         -e BF_FTPS_VSFTPD_PASS=smoke-pass -e BF_FTPS_SSL_BITS=2048 -e BF_FTPS_VSFTPD_ENABLE_DEBUG_LOG=1 \
         "$@" ${IMAGE} > /dev/null
+    in_container "printf 'openssl_conf = a\n[a]\nssl_conf = b\n[b]\nsystem_default = c\n[c]\nCipherString = ${CIPHERS}\n' \
+        > ${CLIENT_CONF}" || fail "could not write the client configuration"
     T=60
     until OUTPUT=$(ftps "ls") ; do
         [ ${T} -gt 0 ] || fail "could not log in: ${OUTPUT}"
