@@ -38,3 +38,4 @@ jobs:
       DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
       DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
       QUAY_TOKEN: ${{ secrets.QUAY_TOKEN }}
+      NTFY_TOKEN: ${{ secrets.NTFY_TOKEN }}
