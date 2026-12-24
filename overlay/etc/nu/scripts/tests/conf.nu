@@ -19,6 +19,7 @@ def render [name: string, vars: record = {}]: nothing -> list<string> {
         BF_FTPS_VSFTPD_MAX_PORT: "18710"
         BF_FTPS_VSFTPD_ENABLE_DEBUG_LOG: "0"
         BF_FTPS_VSFTPD_ENABLE_PASV_PROMISCUOUS: "0"
+        BF_FTPS_VSFTPD_ENABLE_TLS13: "1"
         BF_FTPS_EXTERNAL_IP: "203.0.113.1"
         BF_FTPS_LFTP_VERIFY_CERT: "no"
     }
@@ -87,6 +88,11 @@ export def vsftpd__logs_only_when_enabled [] {
 export def vsftpd__passive_promiscuous_only_when_enabled [] {
     assert not ("pasv_promiscuous=yes" in (render vsftpd.conf))
     assert ("pasv_promiscuous=yes" in (render vsftpd.conf {BF_FTPS_VSFTPD_ENABLE_PASV_PROMISCUOUS: "1"}))
+}
+
+export def vsftpd__turns_off_tls13_only_when_disabled [] {
+    assert not ("ssl_tlsv13=NO" in (render vsftpd.conf))
+    assert ("ssl_tlsv13=NO" in (render vsftpd.conf {BF_FTPS_VSFTPD_ENABLE_TLS13: "0"}))
 }
 
 

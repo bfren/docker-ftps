@@ -68,15 +68,15 @@ Accept the certificate when the client asks - it is self-signed unless you provi
 
 Images are published to Docker Hub (`bfren/ftps`) and Quay.io (`quay.io/bfren/ftps`) for `linux/amd64`, `linux/arm/v7` and `linux/arm64`, with vsftpd 3.0.5 on Alpine 3.25.
 
-| Tag                    | Example             | Use when                                   |
-| ---------------------- | ------------------- | ------------------------------------------ |
-| `latest`               |                     | You always want the newest image           |
-| `MAJOR`                | `6`                 | You want updates, but not breaking changes |
-| `MINOR`                | `6.0`               | You want fixes only - **recommended**      |
-| `VERSION`              | `6.0.9`             | You want to pin this image exactly         |
-| `vsftpdX`, `vsftpdX.Y` | `vsftpd3.0`         | You want a vsftpd version                  |
-| `vsftpdX.Y.Z`          | `vsftpd3.0.5`       | You want an exact vsftpd release           |
-| `vsftpdX.Y.Z-VERSION`  | `vsftpd3.0.5-6.0.9` | You want to pin both                       |
+| Tag                    | Example              | Use when                                   |
+| ---------------------- | -------------------- | ------------------------------------------ |
+| `latest`               |                      | You always want the newest image           |
+| `MAJOR`                | `6`                  | You want updates, but not breaking changes |
+| `MINOR`                | `6.0`                | You want fixes only - **recommended**      |
+| `VERSION`              | `6.0.10`             | You want to pin this image exactly         |
+| `vsftpdX`, `vsftpdX.Y` | `vsftpd3.0`          | You want a vsftpd version                  |
+| `vsftpdX.Y.Z`          | `vsftpd3.0.5`        | You want an exact vsftpd release           |
+| `vsftpdX.Y.Z-VERSION`  | `vsftpd3.0.5-6.0.10` | You want to pin both                       |
 
 A new `MAJOR` version means a breaking change. Before moving to one, read the [changelog](CHANGELOG.md), where each breaking change is marked **Breaking**.
 
@@ -112,6 +112,7 @@ Publish the whole passive range, with the same numbers on the host and in the co
 | `BF_FTPS_VSFTPD_WELCOME`                 | text        | Message shown when users log in.                                                                                               | `Welcome to the FTPS server.` |
 | `BF_FTPS_VSFTPD_ENABLE_DEBUG_LOG`        | `0`, `1`    | Log every FTP command and transfer to `docker logs`.                                                                           | `0`                           |
 | `BF_FTPS_VSFTPD_ENABLE_PASV_PROMISCUOUS` | `0`, `1`    | Turn off vsftpd's check that data connections come from the same address as the login. Only for secure tunnels - leave it off. | `0`                           |
+| `BF_FTPS_VSFTPD_ENABLE_TLS13`            | `0`, `1`    | Allow TLS 1.3. Set to `0` if [uploads are cut short](#uploads-fail-or-are-cut-short).                                          | `1`                           |
 | `BF_FTPS_SSL_BITS`                       | number      | Key size for the self-signed certificate.                                                                                      | `4096`                        |
 | `BF_FTPS_LFTP_VERIFY_CERT`               | `no`, `yes` | Whether the health check verifies the certificate - only `yes` with a trusted certificate.                                     | `no`                          |
 
@@ -152,11 +153,11 @@ caddy-proxy creates an empty file for each host name until the certificate is ob
 ## Testing
 
 ```sh
-./test.nu   # builds the image and runs /test
+./test.nu   # builds the image, runs /test and then smoke.sh
 ./run.sh    # builds the image and opens a shell, with the ports published on 127.0.0.1
 ```
 
-`/test` runs this image's tests alongside the base images' tests: the environment checks, creating the certificate, the generated `vsftpd.conf` and `lftp.conf`, and the installed vsftpd version.
+`/test` runs this image's tests alongside the base images' tests: the environment checks, creating the certificate, the generated `vsftpd.conf` and `lftp.conf`, and the installed vsftpd version. `smoke.sh` starts the image normally and checks that a user can log in over TLS, that logins without encryption, TLS 1.0 and TLS 1.1 are refused, and that files upload and download correctly with TLS 1.3 turned off.
 
 ## Troubleshooting
 
@@ -167,6 +168,27 @@ Check `docker logs <container>` - `BF_FTPS_VSFTPD_USER`, `BF_FTPS_VSFTPD_PASS`, 
 ### Logging in works, but listing files times out
 
 The passive connection can't get through. Check the whole port range is published and allowed by your firewall, and that `BF_FTPS_EXTERNAL_*` is the address clients use to reach the server.
+
+### Uploads fail or are cut short
+
+If uploads stop with `426 Failure reading network stream` and leave an incomplete file, it is probably a known problem with TLS 1.3. Some clients don't close the encrypted connection properly at the end of an upload, so the server loses the last part of the file. Very small files may still work.
+
+It is a fault in the client, so first update it, or turn off TLS 1.3 there:
+
+| Client | What to do                                                                                                          |
+| ------ | ------------------------------------------------------------------------------------------------------------------- |
+| WinSCP | Update it - this was [fixed in 5.17.4](https://winscp.net/tracker/1834)                                             |
+| curl   | Update it - a similar fault was [fixed in 2024](https://github.com/curl/curl/issues/13556) - or add `--tls-max 1.2` |
+| rclone | Add `--ftp-disable-tls13`                                                                                           |
+
+If you can't change the client (e.g. `lftp` 4.9.3, which still has the problem), turn off TLS 1.3 on the server, then recreate the container:
+
+```yaml
+    environment:
+      - BF_FTPS_VSFTPD_ENABLE_TLS13=0
+```
+
+Connections then use TLS 1.2, so a client that only supports TLS 1.3 can't connect.
 
 ### I changed the password but the old one still works
 

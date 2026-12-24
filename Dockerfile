@@ -33,6 +33,10 @@ ENV \
     # Only enable if you know what you are doing! The only legitimate use for this is in some
     # form of secure tunnelling scheme, or perhaps to facilitate FXP support
     BF_FTPS_VSFTPD_ENABLE_PASV_PROMISCUOUS=0 \
+    # set to 0 to turn off TLS 1.3, for clients whose uploads fail with it (e.g. lftp)
+    # - on by default because the fault is in the clients, and several have fixed it - see 'Uploads fail or are cut
+    # short' in the README
+    BF_FTPS_VSFTPD_ENABLE_TLS13=1 \
     # whether the LFTP client should verify the server certificate for the healthcheck
     # - only use 'yes' if you have a non-self-signed SSL certificate mapped to /ssl/vsftpd.pem
     # valid values are values 'yes' or 'no' (default)
