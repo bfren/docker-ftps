@@ -152,11 +152,11 @@ caddy-proxy creates an empty file for each host name until the certificate is ob
 ## Testing
 
 ```sh
-./test.nu   # builds the image and runs /test
+./test.nu   # builds the image, runs /test and then smoke.sh
 ./run.sh    # builds the image and opens a shell, with the ports published on 127.0.0.1
 ```
 
-`/test` runs this image's tests alongside the base images' tests: the environment checks, creating the certificate, the generated `vsftpd.conf` and `lftp.conf`, and the installed vsftpd version.
+`/test` runs this image's tests alongside the base images' tests: the environment checks, creating the certificate, the generated `vsftpd.conf` and `lftp.conf`, and the installed vsftpd version. `smoke.sh` starts the image normally and checks that a user can log in over TLS, upload and download a file, and that logins without encryption and TLS 1.0 are refused.
 
 ## Troubleshooting
 

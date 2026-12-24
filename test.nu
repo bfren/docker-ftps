@@ -4,5 +4,5 @@ use ../index/test.nu
 
 # Run test suite for image
 def main [] {
-    test "ftps"
+    test "ftps" --smoke
 }

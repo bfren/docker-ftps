@@ -34,6 +34,7 @@ jobs:
         vsftpd${VSFTPD_MINOR}-${VERSION}
         vsftpd${VSFTPD_REVISION}
         vsftpd${VSFTPD_REVISION}-${VERSION}
+      smoke-test: ./smoke.sh
     secrets:
       DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
       DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
