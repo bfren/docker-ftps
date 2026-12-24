@@ -4,7 +4,7 @@
 # Smoke test: start the image normally (under S6, not with --entrypoint) and check:
 #   1. the server starts, and accepts a login over TLS
 #   2. a login without encryption is refused
-#   3. TLS 1.2 and 1.3 are accepted, and TLS 1.0 is refused
+#   3. TLS 1.2 and 1.3 are accepted, and TLS 1.0 and 1.1 are refused
 #   4. with TLS 1.3 turned off, it is refused, and a file can be uploaded and downloaded without changing, over TLS
 #      1.2 with modern ciphers
 #
@@ -57,7 +57,7 @@ accepts() {
     echo "${OUTPUT}" | grep -q "New, $2, Cipher is" || fail "$2 was not accepted: ${OUTPUT}"
 }
 refuses() {
-    # security level 0 lets the client offer TLS 1.0, which OpenSSL otherwise refuses to do itself
+    # security level 0 lets the client offer TLS 1.0 and 1.1, which OpenSSL otherwise refuses to do itself
     OUTPUT=$(tls "$1" DEFAULT:@SECLEVEL=0)
     echo "${OUTPUT}" | grep -q "SSL alert number" || fail "expected the server to refuse $2: ${OUTPUT}"
 }
@@ -95,7 +95,8 @@ echo " .. a login without encryption is refused"
 accepts tls1_2 TLSv1.2
 accepts tls1_3 TLSv1.3
 refuses tls1 TLSv1.0
-echo " .. TLS 1.2 and 1.3 are accepted, and TLS 1.0 is refused"
+refuses tls1_1 TLSv1.1
+echo " .. TLS 1.2 and 1.3 are accepted, and TLS 1.0 and 1.1 are refused"
 
 # 4. TLS 1.3 turned off
 start -e BF_FTPS_VSFTPD_ENABLE_TLS13=0
