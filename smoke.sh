@@ -57,21 +57,6 @@ until OUTPUT=$(ftps "ls") ; do
 done
 echo " .. the server accepts a login over TLS"
 
-# TEMPORARY: compare uploads over TLS 1.3 and 1.2, to find why they are cut short - to be removed
-in_container "sed -i 's/^#debug_ssl=YES/debug_ssl=YES/' /etc/vsftpd/vsftpd.conf && kill -HUP \$(pidof vsftpd)" || true
-in_container "printf 'openssl_conf = a\n[a]\nssl_conf = b\n[b]\nsystem_default = c\n[c]\nMaxProtocol = TLSv1.2\n' > /tmp/tls12.cnf"
-for SIZE in 10000 300000 1000000 10000000 ; do
-    in_container "head -c ${SIZE} /dev/urandom > /tmp/exp"
-    for CONF in /etc/ssl/openssl.cnf /tmp/tls12.cnf ; do
-        for N in 1 2 3 ; do
-            in_container "rm -f /files/exp; OPENSSL_CONF=${CONF} lftp -c 'set net:max-retries 1; \
-                open -u smoke,smoke-pass 127.0.0.1; put /tmp/exp -o exp' > /tmp/exp.log 2>&1; \
-                echo \"EXP size=${SIZE} conf=${CONF} run=${N} exit=\$? stored=\$(stat -c %s /files/exp)\"; \
-                grep -o 'SSL version: [^,]*' /var/log/vsftpd.log | tail -n 1" || true
-        done
-    done
-done
-
 # 2. upload and download
 in_container "head -c 1000000 /dev/urandom > /tmp/smoke-up" || fail "could not create a file to upload"
 OUTPUT=$(ftps "put /tmp/smoke-up -o smoke.bin") || fail "could not upload a file: ${OUTPUT}"
