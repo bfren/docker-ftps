@@ -214,4 +214,4 @@ FTPS is FTP with TLS encryption. SFTP is a different protocol, part of SSH. This
 
 ## Copyright
 
-> Copyright (c) 2021-2026 [bfren](https://bfren.dev) (unless otherwise stated)
+> Copyright (c) 2021-2027 [bfren](https://bfren.dev) (unless otherwise stated)
